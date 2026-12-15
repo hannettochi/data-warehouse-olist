@@ -1,0 +1,25 @@
+x-olist-dag-mount: &olist-dag-mount
+  ../olist_dwh/airflow/dags:/opt/airflow/dags:ro
+
+services:
+  airflow-apiserver:
+    volumes:
+      - *olist-dag-mount
+  airflow-dag-processor:
+    volumes:
+      - *olist-dag-mount
+  airflow-scheduler:
+    volumes:
+      - *olist-dag-mount
+  airflow-worker:
+    image: olist-airflow-worker:3.4.1
+    build:
+      context: ../olist_dwh/airflow
+      dockerfile: Dockerfile.olist
+    env_file:
+      - ../olist_dwh/.env
+    volumes:
+      - *olist-dag-mount
+      - ../olist_dwh/data:/opt/olist/data:ro
+      - ../olist_dwh/scripts:/opt/olist/scripts:ro
+      - ../olist_dwh/sql:/opt/olist/sql:ro

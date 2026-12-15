@@ -2,18 +2,15 @@
 
 ## Описание проекта
 
-Проект на открытом датасете [Brazilian E-Commerce (Olist)](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce).
-
-Основной фокус — построение хранилища данных и ETL pipeline.
+Собрала хранилище данных и ETL на открытом датасете [Brazilian E-Commerce (Olist)](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce).
 
 В проекте:
 - загрузка CSV в PostgreSQL;
 - преобразование данных с помощью SQL;
 - проверки качества данных;
 - хранилище по схеме «звезда»;
-- витрины для аналитики;
-- автоматизация ETL на Python;
-- дашборд в Redash для визуализации аналитических показателей;
+- аналитические витрины и дашборд в Redash;
+- автоматизация ETL на Python и запуск задач через Airflow;
 - запуск через Docker Compose.
 
 ## Используемые технологии
@@ -22,6 +19,7 @@
 - SQL
 - Python
 - Psycopg 3
+- Apache Airflow 3.4.1
 - Redash
 - Docker, Docker Compose
 - Git
@@ -70,7 +68,7 @@ CSV -> raw -> staging -> dwh -> mart
 
 Дополнительно проверяется совпадение количества заказов и выручки между слоями, а также витрин с DWH.
 
-Проверки выводят проблемные записи, но не останавливают pipeline автоматически.
+Эти проверки помогают найти проблемы в данных. В Airflow задача `check_staging` останавливает сборку витрин, если таблица заказов пуста или в `order_id` есть NULL либо дубликаты.
 
 ## Витрины
 
@@ -83,38 +81,28 @@ CSV -> raw -> staging -> dwh -> mart
 
 ## Дашборд
 
-На основе аналитических витрин создан дашборд в Redash для анализа продаж, доставки и клиентского опыта.
+Запросы [дашборда Redash](dashboard/dashboard_queries.sql) используют две витрины, которые создаёт ETL. Выбери для переменной `period` тип **Date Range** и настрой её для каждого запроса.
 
-Включает:
-- ключевые показатели: количество заказов, выручка, средний чек, доля задержек и средняя оценка;
-- динамику продаж по месяцам и дням недели;
-- анализ продаж и доставки по штатам;
-- популярные категории товаров;
-- оценки покупателей в зависимости от задержки доставки;
-- показатели продавцов;
-- когортный анализ удержания покупателей.
+- KPI за период — заказы, выручка, средний чек, доля задержек и средняя оценка.
+- Динамика заказов, выручки и среднего чека по месяцам.
+- Средняя дневная выручка по дням недели.
+- Топ-10 категорий по выручке от товаров.
 
-Предусмотрены фильтры по периоду и штату.
+## Оптимизация SQL
 
-![Redash Dashboard](images/dashboard.png)
-
-SQL-запросы для виджетов дашборда находятся в `dashboard/dashboard_queries.sql`.
+В [разборе недельного отчёта](benchmarks/README.md) один запрос с `JOIN` проверяется через `EXPLAIN (ANALYZE, BUFFERS)` до и после индекса на дату покупки. SQL сравнивает строки результатов. В замере на PostgreSQL 16.15 индекс сократил число обращений к общему кешу на 26,9%, а медиана времени выросла с 11,664 до 13,090 мс. [Планы выполнения](benchmarks/weekly_sales_plans.txt).
 
 ## ETL pipeline
 
-Основной скрипт — `scripts/run_pipeline.py`.
+[DAG `olist_etl`](airflow/dags/olist_etl.py) запускает шаги ETL по очереди. DWH и витрины собираются в одной транзакции.
 
-Порядок выполнения:
+Без Airflow шаги запускает `scripts/run_pipeline.py`.
 
 1. `load_data.py` загружает CSV в RAW через COPY;
 2. `3_staging.sql` преобразует данные;
 3. `4_quality_check.sql` выполняет проверки;
 4. `5_dwh.sql` создаёт факты и измерения;
 5. `6_mart.sql` создаёт витрины.
-
-SQL-скрипты выполняются последовательно через Python и Psycopg.
-
-При ошибке pipeline останавливается.
 
 ## Docker
 
@@ -123,19 +111,21 @@ SQL-скрипты выполняются последовательно чер�
 - `db` — PostgreSQL 16;
 - `pipeline` — Python с ETL-скриптами.
 
-При первом запуске PostgreSQL создаёт базу и RAW-таблицы. После проверки готовности базы запускается pipeline.
-
-Данные PostgreSQL сохраняются в Docker volume.
+При первом запуске PostgreSQL создаёт базу и RAW-таблицы. Данные сохраняются в Docker volume.
 
 ## Структура проекта
 
 ```text
 olist_dwh/
+├── airflow/
+│   └── dags/olist_etl.py
+├── benchmarks/
+│   ├── README.md
+│   └── weekly_sales_purchase_date.sql
 ├── data/
 ├── dashboard/
 │   └── dashboard_queries.sql
 ├── images/
-│   ├── dashboard.png
 │   └── star_schema.png
 ├── notebooks/
 ├── scripts/
@@ -156,7 +146,23 @@ olist_dwh/
 └── README.md
 ```
 
-## Как запустить
+## Как запустить с Airflow
+
+Инструкция для Docker Desktop на macOS и уже инициализированного стенда Airflow 3.4.1. Папки `olist_dwh` и `olist-airflow-lab` должны находиться рядом. В `olist_dwh/.env` нужны `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD`.
+
+Из корня `olist_dwh`:
+
+```bash
+docker compose up -d db
+docker compose ps db
+cd ../olist-airflow-lab
+docker compose -f docker-compose.yaml \
+  -f ../olist_dwh/airflow/docker-compose.olist.yaml up -d --build
+```
+
+В [Airflow](http://localhost:8080/dags) запусти `olist_etl` вручную. У всех четырёх задач должен появиться статус `success`. В логе `check_staging` для исходного CSV ожидается по 99 441 заказу, непустому ID и уникальному ID. Оба способа пересобирают одни и те же таблицы. Запускай их по одному.
+
+## Как запустить без Airflow
 
 1. Клонировать репозиторий.
 2. Создать файл `.env` и указать параметры подключения к PostgreSQL.
@@ -166,14 +172,10 @@ olist_dwh/
 docker compose up --build
 ```
 
-После запуска PostgreSQL автоматически выполняется ETL pipeline.
-
-При успешном выполнении pipeline завершается с кодом `0`.
+После запуска базы ETL стартует автоматически. Код `0` у сервиса `pipeline` означает, что загрузка завершилась успешно.
 
 Остановить контейнеры:
 
 ```bash
 docker compose down
 ```
-
-Данные базы сохраняются в Docker volume.

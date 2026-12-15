@@ -1,0 +1,236 @@
+BEGIN
+                                                          version
+----------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+CREATE VIEW
+SELECT 7
+=== До создания индекса ===
+                                                                                         QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=7939.52..8019.71 rows=594 width=36) (actual time=10.984..12.120 rows=7 loops=1)
+   Group Key: orders.purchase_date
+   Buffers: shared hit=5048
+   ->  Gather Merge  (cost=7939.52..8007.83 rows=594 width=36) (actual time=10.980..12.113 rows=14 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=5048
+         ->  Sort  (cost=6939.51..6940.99 rows=594 width=36) (actual time=10.312..10.313 rows=7 loops=2)
+               Sort Key: orders.purchase_date
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=5048
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=6904.71..6912.14 rows=594 width=36) (actual time=10.298..10.302 rows=7 loops=2)
+                     Group Key: orders.purchase_date
+                     Batches: 1  Memory Usage: 49kB
+                     Buffers: shared hit=5040
+                     Worker 0:  Batches: 1  Memory Usage: 49kB
+                     ->  Parallel Hash Join  (cost=3709.42..6898.02 rows=1338 width=10) (actual time=3.521..10.180 rows=1000 loops=2)
+                           Hash Cond: (items.order_id = orders.order_id)
+                           Buffers: shared hit=5040
+                           ->  Parallel Seq Scan on fact_order_items items  (cost=0.00..3014.65 rows=66265 width=39) (actual time=0.001..2.165 rows=56325 loops=2)
+                                 Buffers: shared hit=2352
+                           ->  Parallel Hash  (cost=3694.66..3694.66 rows=1181 width=37) (actual time=3.474..3.474 rows=884 loops=2)
+                                 Buckets: 2048  Batches: 1  Memory Usage: 176kB
+                                 Buffers: shared hit=2671
+                                 ->  Parallel Seq Scan on fact_orders orders  (cost=0.00..3694.66 rows=1181 width=37) (actual time=0.009..3.380 rows=884 loops=2)
+                                       Filter: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date) AND (order_status <> ALL ('{canceled,unavailable}'::text[])))
+                                       Rows Removed by Filter: 48836
+                                       Buffers: shared hit=2671
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.140 ms
+ Execution Time: 12.143 ms
+(33 rows)
+
+                                                                                         QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=7939.52..8019.71 rows=594 width=36) (actual time=10.492..11.537 rows=7 loops=1)
+   Group Key: orders.purchase_date
+   Buffers: shared hit=5048
+   ->  Gather Merge  (cost=7939.52..8007.83 rows=594 width=36) (actual time=10.489..11.530 rows=14 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=5048
+         ->  Sort  (cost=6939.51..6940.99 rows=594 width=36) (actual time=9.870..9.871 rows=7 loops=2)
+               Sort Key: orders.purchase_date
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=5048
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=6904.71..6912.14 rows=594 width=36) (actual time=9.855..9.858 rows=7 loops=2)
+                     Group Key: orders.purchase_date
+                     Batches: 1  Memory Usage: 49kB
+                     Buffers: shared hit=5040
+                     Worker 0:  Batches: 1  Memory Usage: 49kB
+                     ->  Parallel Hash Join  (cost=3709.42..6898.02 rows=1338 width=10) (actual time=3.323..9.749 rows=1000 loops=2)
+                           Hash Cond: (items.order_id = orders.order_id)
+                           Buffers: shared hit=5040
+                           ->  Parallel Seq Scan on fact_order_items items  (cost=0.00..3014.65 rows=66265 width=39) (actual time=0.002..2.075 rows=56325 loops=2)
+                                 Buffers: shared hit=2352
+                           ->  Parallel Hash  (cost=3694.66..3694.66 rows=1181 width=37) (actual time=3.252..3.252 rows=884 loops=2)
+                                 Buckets: 2048  Batches: 1  Memory Usage: 176kB
+                                 Buffers: shared hit=2671
+                                 ->  Parallel Seq Scan on fact_orders orders  (cost=0.00..3694.66 rows=1181 width=37) (actual time=0.008..3.154 rows=884 loops=2)
+                                       Filter: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date) AND (order_status <> ALL ('{canceled,unavailable}'::text[])))
+                                       Rows Removed by Filter: 48836
+                                       Buffers: shared hit=2671
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.125 ms
+ Execution Time: 11.553 ms
+(33 rows)
+
+                                                                                         QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=7939.52..8019.71 rows=594 width=36) (actual time=10.479..11.650 rows=7 loops=1)
+   Group Key: orders.purchase_date
+   Buffers: shared hit=5048
+   ->  Gather Merge  (cost=7939.52..8007.83 rows=594 width=36) (actual time=10.475..11.643 rows=14 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=5048
+         ->  Sort  (cost=6939.51..6940.99 rows=594 width=36) (actual time=9.817..9.818 rows=7 loops=2)
+               Sort Key: orders.purchase_date
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=5048
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=6904.71..6912.14 rows=594 width=36) (actual time=9.808..9.811 rows=7 loops=2)
+                     Group Key: orders.purchase_date
+                     Batches: 1  Memory Usage: 49kB
+                     Buffers: shared hit=5040
+                     Worker 0:  Batches: 1  Memory Usage: 49kB
+                     ->  Parallel Hash Join  (cost=3709.42..6898.02 rows=1338 width=10) (actual time=3.230..9.703 rows=1000 loops=2)
+                           Hash Cond: (items.order_id = orders.order_id)
+                           Buffers: shared hit=5040
+                           ->  Parallel Seq Scan on fact_order_items items  (cost=0.00..3014.65 rows=66265 width=39) (actual time=0.001..2.098 rows=56325 loops=2)
+                                 Buffers: shared hit=2352
+                           ->  Parallel Hash  (cost=3694.66..3694.66 rows=1181 width=37) (actual time=3.149..3.150 rows=884 loops=2)
+                                 Buckets: 2048  Batches: 1  Memory Usage: 176kB
+                                 Buffers: shared hit=2671
+                                 ->  Parallel Seq Scan on fact_orders orders  (cost=0.00..3694.66 rows=1181 width=37) (actual time=0.006..3.060 rows=884 loops=2)
+                                       Filter: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date) AND (order_status <> ALL ('{canceled,unavailable}'::text[])))
+                                       Rows Removed by Filter: 48836
+                                       Buffers: shared hit=2671
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.101 ms
+ Execution Time: 11.664 ms
+(33 rows)
+
+CREATE INDEX
+SELECT 7
+=== После создания индекса ===
+                                                                                   QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6521.28..6522.76 rows=594 width=36) (actual time=13.621..13.623 rows=7 loops=1)
+   Sort Key: orders.purchase_date
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3692
+   ->  HashAggregate  (cost=6486.49..6493.91 rows=594 width=36) (actual time=13.615..13.619 rows=7 loops=1)
+         Group Key: orders.purchase_date
+         Batches: 1  Memory Usage: 49kB
+         Buffers: shared hit=3692
+         ->  Hash Join  (cost=2700.89..6475.11 rows=2275 width=10) (actual time=0.917..13.337 rows=2000 loops=1)
+               Hash Cond: (items.order_id = orders.order_id)
+               Buffers: shared hit=3692
+               ->  Seq Scan on fact_order_items items  (cost=0.00..3478.50 rows=112650 width=39) (actual time=0.001..4.145 rows=112650 loops=1)
+                     Buffers: shared hit=2352
+               ->  Hash  (cost=2675.79..2675.79 rows=2008 width=37) (actual time=0.911..0.912 rows=1769 loops=1)
+                     Buckets: 2048  Batches: 1  Memory Usage: 136kB
+                     Buffers: shared hit=1340
+                     ->  Bitmap Heap Scan on fact_orders orders  (cost=29.14..2675.79 rows=2008 width=37) (actual time=0.162..0.796 rows=1769 loops=1)
+                           Recheck Cond: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date))
+                           Filter: (order_status <> ALL ('{canceled,unavailable}'::text[]))
+                           Rows Removed by Filter: 18
+                           Heap Blocks: exact=1337
+                           Buffers: shared hit=1340
+                           ->  Bitmap Index Scan on weekly_sales_benchmark_purchase_date_idx  (cost=0.00..28.64 rows=2035 width=0) (actual time=0.075..0.076 rows=1787 loops=1)
+                                 Index Cond: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date))
+                                 Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.097 ms
+ Execution Time: 13.640 ms
+(29 rows)
+
+                                                                                   QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6521.28..6522.76 rows=594 width=36) (actual time=13.071..13.073 rows=7 loops=1)
+   Sort Key: orders.purchase_date
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3692
+   ->  HashAggregate  (cost=6486.49..6493.91 rows=594 width=36) (actual time=13.064..13.068 rows=7 loops=1)
+         Group Key: orders.purchase_date
+         Batches: 1  Memory Usage: 49kB
+         Buffers: shared hit=3692
+         ->  Hash Join  (cost=2700.89..6475.11 rows=2275 width=10) (actual time=1.176..12.873 rows=2000 loops=1)
+               Hash Cond: (items.order_id = orders.order_id)
+               Buffers: shared hit=3692
+               ->  Seq Scan on fact_order_items items  (cost=0.00..3478.50 rows=112650 width=39) (actual time=0.002..3.880 rows=112650 loops=1)
+                     Buffers: shared hit=2352
+               ->  Hash  (cost=2675.79..2675.79 rows=2008 width=37) (actual time=1.169..1.170 rows=1769 loops=1)
+                     Buckets: 2048  Batches: 1  Memory Usage: 136kB
+                     Buffers: shared hit=1340
+                     ->  Bitmap Heap Scan on fact_orders orders  (cost=29.14..2675.79 rows=2008 width=37) (actual time=0.151..1.062 rows=1769 loops=1)
+                           Recheck Cond: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date))
+                           Filter: (order_status <> ALL ('{canceled,unavailable}'::text[]))
+                           Rows Removed by Filter: 18
+                           Heap Blocks: exact=1337
+                           Buffers: shared hit=1340
+                           ->  Bitmap Index Scan on weekly_sales_benchmark_purchase_date_idx  (cost=0.00..28.64 rows=2035 width=0) (actual time=0.077..0.077 rows=1787 loops=1)
+                                 Index Cond: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date))
+                                 Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.119 ms
+ Execution Time: 13.090 ms
+(29 rows)
+
+                                                                                   QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6521.28..6522.76 rows=594 width=36) (actual time=12.763..12.764 rows=7 loops=1)
+   Sort Key: orders.purchase_date
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3692
+   ->  HashAggregate  (cost=6486.49..6493.91 rows=594 width=36) (actual time=12.756..12.760 rows=7 loops=1)
+         Group Key: orders.purchase_date
+         Batches: 1  Memory Usage: 49kB
+         Buffers: shared hit=3692
+         ->  Hash Join  (cost=2700.89..6475.11 rows=2275 width=10) (actual time=1.068..12.577 rows=2000 loops=1)
+               Hash Cond: (items.order_id = orders.order_id)
+               Buffers: shared hit=3692
+               ->  Seq Scan on fact_order_items items  (cost=0.00..3478.50 rows=112650 width=39) (actual time=0.001..3.803 rows=112650 loops=1)
+                     Buffers: shared hit=2352
+               ->  Hash  (cost=2675.79..2675.79 rows=2008 width=37) (actual time=1.063..1.064 rows=1769 loops=1)
+                     Buckets: 2048  Batches: 1  Memory Usage: 136kB
+                     Buffers: shared hit=1340
+                     ->  Bitmap Heap Scan on fact_orders orders  (cost=29.14..2675.79 rows=2008 width=37) (actual time=0.114..0.963 rows=1769 loops=1)
+                           Recheck Cond: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date))
+                           Filter: (order_status <> ALL ('{canceled,unavailable}'::text[]))
+                           Rows Removed by Filter: 18
+                           Heap Blocks: exact=1337
+                           Buffers: shared hit=1340
+                           ->  Bitmap Index Scan on weekly_sales_benchmark_purchase_date_idx  (cost=0.00..28.64 rows=2035 width=0) (actual time=0.051..0.051 rows=1787 loops=1)
+                                 Index Cond: ((purchase_date >= '2018-03-01'::date) AND (purchase_date < '2018-03-08'::date))
+                                 Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.109 ms
+ Execution Time: 12.781 ms
+(29 rows)
+
+DO
+=== Результаты совпали ===
+ purchase_date | revenue
+---------------+----------
+ 2018-03-01    | 39381.63
+ 2018-03-02    | 31776.46
+ 2018-03-03    | 26091.27
+ 2018-03-04    | 32441.90
+ 2018-03-05    | 38116.07
+ 2018-03-06    | 39173.99
+ 2018-03-07    | 36137.89
+(7 rows)
+
+ROLLBACK
